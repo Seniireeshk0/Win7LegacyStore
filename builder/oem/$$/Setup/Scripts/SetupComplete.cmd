@@ -28,6 +28,7 @@ if exist "%APPS%" xcopy /e /i /y "%APPS%" "%STORE_DIR%\Apps" >nul
 echo [Win7 Lite] Тихая установка предустановленных приложений (если добавлены в Apps)...
 for %%F in ("%STORE_DIR%\Apps\*supermium*setup*.exe") do start /wait "" "%%~fF" /S
 for %%F in ("%STORE_DIR%\Apps\*7z*.exe") do start /wait "" "%%~fF" /S
+for %%F in ("%STORE_DIR%\Apps\*ReitLite*.exe") do start /wait "" "%%~fF" /S
 
 echo [Win7 Lite] Создание ярлыков на рабочем столе (Public Desktop)...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
