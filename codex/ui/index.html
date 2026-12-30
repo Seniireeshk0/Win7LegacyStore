@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex для Windows 7</title>
+<style>
+  :root {
+    --shell: #181B20;
+    --panel: #20242B;
+    --panel-alt: #1C2026;
+    --ink: #E6EAF0;
+    --muted: #8E98A8;
+    --accent: #D9822B;
+    --accent-hover: #C27120;
+    --border: #2E3440;
+    --ok: #3FB979;
+    --err: #E06C75;
+    --sans: "Segoe UI", Tahoma, Arial, sans-serif;
+    --mono: Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--shell);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+
+  /* Top connection rail */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--ink);
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .brand span {
+    color: var(--accent);
+    font-weight: 600;
+    margin-left: 5px;
+    font-size: 12px;
+  }
+  .field {
+    height: 29px;
+    padding: 0 8px;
+    background: var(--shell);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--ink);
+  }
+  .field-ws {
+    flex: 1 1 200px;
+    min-width: 150px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .field-url {
+    width: 210px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+  .field-model {
+    width: 135px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+  .field-key {
+    width: 155px;
+    font-size: 11.5px;
+  }
+  .btn {
+    height: 29px;
+    padding: 0 11px;
+    background: #282E38;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #313946; }
+  .btn-accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #141619;
+  }
+  .btn-accent:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+
+  /* Two-column workbench */
+  .grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    min-height: 0;
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    border-right: 1px solid var(--border);
+  }
+  .col:last-child { border-right: none; }
+  .col-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 12px;
+    background: var(--panel-alt);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .col-title {
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .col-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Agent transcript + prompt */
+  .transcript {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--shell);
+  }
+  .entry {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    padding: 9px 11px;
+    border-radius: 3px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 12.5px;
+  }
+  .entry.user { border-left: 3px solid var(--accent); }
+  .entry.assistant { border-left: 3px solid #56637A; }
+  .entry.cmd {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: #14171B;
+    border-left: 3px solid var(--ok);
+  }
+  .entry.err { border-left: 3px solid var(--err); color: var(--err); }
+  .entry-head {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 4px;
+    font-family: var(--sans);
+  }
+
+  .prompt-dock {
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+  .prompt-dock textarea {
+    width: 100%;
+    min-height: 60px;
+    max-height: 140px;
+    resize: vertical;
+    padding: 8px 10px;
+    background: var(--shell);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-family: var(--sans);
+    font-size: 12.5px;
+  }
+  .prompt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cmd-approval {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .cmd-approval input {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  /* Right pane: files + editor */
+  .files-split {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .file-list {
+    height: 36%;
+    min-height: 120px;
+    overflow-y: auto;
+    padding: 6px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .file-btn {
+    display: block;
+    width: 100%;
+    padding: 4px 8px;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    cursor: pointer;
+    border-radius: 2px;
+    word-break: break-all;
+  }
+  .file-btn:hover { background: #2A303B; }
+  .file-btn.active { background: #33271B; color: var(--accent); font-weight: 600; }
+  .file-btn.dir { color: var(--muted); }
+  .editor-area {
+    flex: 1;
+    width: 100%;
+    border: none;
+    resize: none;
+    padding: 10px 12px;
+    background: #14171B;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    tab-size: 4;
+  }
+  .status { font-size: 11.5px; color: var(--muted); }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--err); }
+
+  @media (max-width: 960px) {
+    body { overflow-y: auto; height: auto; min-height: 100%; }
+    .grid { grid-template-columns: 1fr; }
+    .col { border-right: none; border-bottom: 1px solid var(--border); }
+    .transcript { min-height: 220px; max-height: 360px; }
+    .editor-area { min-height: 240px; }
+    .field-url, .field-model, .field-key { width: 100%; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Codex<span>Win7 Workbench</span></div>
+    <input id="workspaceInput" class="field field-ws" type="text" placeholder="Рабочая папка, например C:\Projects">
+    <button id="openWsBtn" class="btn" type="button">Открыть</button>
+    <select id="providerSelect" class="field" aria-label="Провайдер">
+      <option value="https://api.openai.com/v1/chat/completions">OpenAI</option>
+      <option value="https://openrouter.ai/api/v1/chat/completions">OpenRouter</option>
+      <option value="http://127.0.0.1:11434/v1/chat/completions">Ollama</option>
+      <option value="custom">Свой URL</option>
+    </select>
+    <input id="apiUrlInput" class="field field-url" type="text" value="https://api.openai.com/v1/chat/completions" placeholder="API Endpoint URL">
+    <input id="modelInput" class="field field-model" type="text" value="gpt-4o-mini" placeholder="Модель">
+    <input id="apiKeyInput" class="field field-key" type="password" placeholder="API ключ">
+    <button id="saveCfgBtn" class="btn" type="button">Сохранить</button>
+  </header>
+
+  <main class="grid">
+    <section class="col" aria-label="Задачи и терминал агента">
+      <div class="col-head">
+        <span class="col-title">Журнал задач</span>
+        <span id="envMeta" class="col-meta">Подключение...</span>
+      </div>
+      <div id="transcript" class="transcript">
+        <div class="entry assistant">
+          <div class="entry-head">Codex</div>
+          Терминальное рабочее место готово. Укажите задачу для модели (OpenAI, OpenRouter, Ollama или совместимый API). Команды выполняются только после ручного нажатия «Запустить команду».
+        </div>
+      </div>
+      <div class="prompt-dock">
+        <textarea id="promptInput" placeholder="Поставьте задачу агенту (Ctrl+Enter — отправить)"></textarea>
+        <div class="prompt-row">
+          <span id="statusText" class="status">Готово</span>
+          <div style="display:flex;gap:6px;">
+            <button id="clearBtn" class="btn" type="button">Очистить</button>
+            <button id="sendBtn" class="btn btn-accent" type="button">Отправить задачу</button>
+          </div>
+        </div>
+        <div class="cmd-approval">
+          <input id="cmdInput" class="field" type="text" placeholder="Команда для ручного запуска (cmd.exe /c ...)">
+          <button id="runCmdBtn" class="btn" type="button">Запустить команду</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="col" aria-label="Файлы и предпросмотр кода">
+      <div class="col-head">
+        <span id="activeFileMeta" class="col-meta">Файл не выбран</span>
+        <div style="display:flex;gap:6px;">
+          <button id="refreshBtn" class="btn" type="button" style="height:24px;padding:0 8px;">Обновить</button>
+          <button id="saveFileBtn" class="btn btn-accent" type="button" style="height:24px;padding:0 10px;" disabled>Сохранить файл</button>
+        </div>
+      </div>
+      <div class="files-split">
+        <div id="fileList" class="file-list"></div>
+        <textarea id="codeArea" class="editor-area" spellcheck="false" placeholder="Выберите файл выше для просмотра и редактирования."></textarea>
+      </div>
+    </section>
+  </main>
+
+<script>
+(function () {
+  var state = { workspace: "", activeFile: "", history: [], busy: false };
+
+  var el = {
+    workspaceInput: document.getElementById("workspaceInput"),
+    openWsBtn: document.getElementById("openWsBtn"),
+    providerSelect: document.getElementById("providerSelect"),
+    apiUrlInput: document.getElementById("apiUrlInput"),
+    modelInput: document.getElementById("modelInput"),
+    apiKeyInput: document.getElementById("apiKeyInput"),
+    saveCfgBtn: document.getElementById("saveCfgBtn"),
+    envMeta: document.getElementById("envMeta"),
+    transcript: document.getElementById("transcript"),
+    promptInput: document.getElementById("promptInput"),
+    statusText: document.getElementById("statusText"),
+    clearBtn: document.getElementById("clearBtn"),
+    sendBtn: document.getElementById("sendBtn"),
+    cmdInput: document.getElementById("cmdInput"),
+    runCmdBtn: document.getElementById("runCmdBtn"),
+    activeFileMeta: document.getElementById("activeFileMeta"),
+    refreshBtn: document.getElementById("refreshBtn"),
+    saveFileBtn: document.getElementById("saveFileBtn"),
+    fileList: document.getElementById("fileList"),
+    codeArea: document.getElementById("codeArea")
+  };
+
+  function setStatus(msg, cls) {
+    el.statusText.textContent = msg;
+    el.statusText.className = "status" + (cls ? " " + cls : "");
+  }
+
+  function api(method, url, body, cb) {
+    var xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    if (body !== null) xhr.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      var data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (e) { }
+      if (xhr.status >= 200 && xhr.status < 300) cb(null, data);
+      else cb((data && data.error) ? data.error : ("Ошибка HTTP " + xhr.status), data);
+    };
+    xhr.send(body !== null ? JSON.stringify(body) : null);
+  }
+
+  function addEntry(cls, head, body) {
+    var d = document.createElement("div");
+    d.className = "entry " + cls;
+    var h = document.createElement("div");
+    h.className = "entry-head";
+    h.textContent = head;
+    var b = document.createElement("div");
+    b.textContent = body;
+    d.appendChild(h);
+    d.appendChild(b);
+    el.transcript.appendChild(d);
+    el.transcript.scrollTop = el.transcript.scrollHeight;
+  }
+
+  function loadCfg() {
+    try {
+      var u = localStorage.getItem("codex_win7_url");
+      var m = localStorage.getItem("codex_win7_model");
+      var k = localStorage.getItem("codex_win7_key");
+      if (u) el.apiUrlInput.value = u;
+      if (m) el.modelInput.value = m;
+      if (k) el.apiKeyInput.value = k;
+    } catch (e) { }
+  }
+
+  function saveCfg() {
+    try {
+      localStorage.setItem("codex_win7_url", el.apiUrlInput.value.trim());
+      localStorage.setItem("codex_win7_model", el.modelInput.value.trim());
+      localStorage.setItem("codex_win7_key", el.apiKeyInput.value.trim());
+      setStatus("Настройки сохранены", "ok");
+    } catch (e) {
+      setStatus("Ошибка сохранения настроек", "err");
+    }
+  }
+
+  function loadFiles() {
+    api("GET", "/api/files", null, function (err, data) {
+      el.fileList.innerHTML = "";
+      if (err || !data || !data.files) return;
+      for (var i = 0; i < data.files.length; i++) {
+        (function (item) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "file-btn" + (item.isDir ? " dir" : "") + (item.path === state.activeFile ? " active" : "");
+          btn.textContent = (item.isDir ? "[dir] " : "") + item.path;
+          btn.onclick = function () { if (!item.isDir) openFile(item.path); };
+          el.fileList.appendChild(btn);
+        })(data.files[i]);
+      }
+    });
+  }
+
+  function openFile(path) {
+    api("POST", "/api/read", { path: path }, function (err, data) {
+      if (err || !data) { setStatus(err || "Ошибка чтения", "err"); return; }
+      state.activeFile = path;
+      el.activeFileMeta.textContent = path;
+      el.codeArea.value = data.content || "";
+      el.saveFileBtn.disabled = false;
+      loadFiles();
+    });
+  }
+
+  function saveFile() {
+    if (!state.activeFile) return;
+    el.saveFileBtn.disabled = true;
+    api("POST", "/api/write", { path: state.activeFile, content: el.codeArea.value }, function (err) {
+      el.saveFileBtn.disabled = false;
+      setStatus(err ? err : "Файл сохранён", err ? "err" : "ok");
+    });
+  }
+
+  function openWorkspace() {
+    var p = el.workspaceInput.value.trim();
+    if (!p) return;
+    api("POST", "/api/workspace", { path: p }, function (err, data) {
+      if (err) { setStatus(err, "err"); return; }
+      state.workspace = data.workspace;
+      state.activeFile = "";
+      el.activeFileMeta.textContent = "Файл не выбран";
+      el.codeArea.value = "";
+      el.saveFileBtn.disabled = true;
+      setStatus("Папка открыта", "ok");
+      loadFiles();
+    });
+  }
+
+  function runCommand() {
+    var cmd = el.cmdInput.value.trim();
+    if (!cmd) return;
+    el.runCmdBtn.disabled = true;
+    setStatus("Выполнение команды...", "");
+    api("POST", "/api/exec", { command: cmd }, function (err, data) {
+      el.runCmdBtn.disabled = false;
+      if (err || !data) { addEntry("err", "Команда", err || "Нет ответа"); setStatus("Ошибка", "err"); return; }
+      var out = (data.stdout || "") + (data.stderr ? ("\n" + data.stderr) : "");
+      addEntry("cmd", "cmd.exe [код " + data.exitCode + "]: " + cmd, out || "(нет вывода)");
+      setStatus("Команда завершена (" + data.exitCode + ")", data.exitCode === 0 ? "ok" : "err");
+    });
+  }
+
+  function sendTask() {
+    if (state.busy) return;
+    var prompt = el.promptInput.value.trim();
+    if (!prompt) return;
+
+    state.busy = true;
+    el.sendBtn.disabled = true;
+    el.promptInput.value = "";
+    addEntry("user", "Задача", prompt);
+    setStatus("Запрос к модели...", "");
+
+    var payload = {
+      apiUrl: el.apiUrlInput.value.trim(),
+      model: el.modelInput.value.trim(),
+      apiKey: el.apiKeyInput.value.trim(),
+      prompt: prompt,
+      history: state.history.slice(-8),
+      fileName: state.activeFile,
+      fileContent: state.activeFile ? el.codeArea.value.slice(0, 12000) : ""
+    };
+
+    api("POST", "/api/chat", payload, function (err, data) {
+      state.busy = false;
+      el.sendBtn.disabled = false;
+      if (err || !data) {
+        addEntry("err", "Ошибка API", err || "Не удалось получить ответ");
+        setStatus("Ошибка запроса", "err");
+        return;
+      }
+      addEntry("assistant", data.offline ? "Codex (локальный режим)" : ("Codex (" + payload.model + ")"), data.reply || "");
+      state.history.push({ role: "user", content: prompt });
+      state.history.push({ role: "assistant", content: data.reply || "" });
+      setStatus(data.offline ? "Локальный ответ" : "Готово", "ok");
+    });
+  }
+
+  el.providerSelect.onchange = function () {
+    if (el.providerSelect.value !== "custom") {
+      el.apiUrlInput.value = el.providerSelect.value;
+    }
+  };
+  el.openWsBtn.onclick = openWorkspace;
+  el.refreshBtn.onclick = loadFiles;
+  el.saveFileBtn.onclick = saveFile;
+  el.saveCfgBtn.onclick = saveCfg;
+  el.runCmdBtn.onclick = runCommand;
+  el.sendBtn.onclick = sendTask;
+  el.clearBtn.onclick = function () {
+    state.history = [];
+    el.transcript.innerHTML = "";
+    addEntry("assistant", "Codex", "Журнал очищен.");
+  };
+  el.workspaceInput.onkeydown = function (e) { if (e.keyCode === 13) openWorkspace(); };
+  el.cmdInput.onkeydown = function (e) { if (e.keyCode === 13) runCommand(); };
+  el.promptInput.onkeydown = function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.keyCode === 13) { e.preventDefault(); sendTask(); }
+  };
+
+  loadCfg();
+  api("GET", "/api/status", null, function (err, data) {
+    if (err || !data) { el.envMeta.textContent = "Нет связи"; return; }
+    state.workspace = data.workspace || "";
+    el.workspaceInput.value = state.workspace;
+    el.envMeta.textContent = "v" + data.version + " | " + data.arch + " | Win " + data.osVersion;
+    loadFiles();
+  });
+})();
+</script>
+</body>
+</html>
