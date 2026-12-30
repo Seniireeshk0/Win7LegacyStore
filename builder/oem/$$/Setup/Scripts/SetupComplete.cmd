@@ -39,7 +39,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$sdio = Get-ChildItem '%STORE_DIR%\Apps' -Filter 'SDIO*.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1; " ^
   "if($sdio){ MakeLnk 'SDIO Драйверы' $sdio.FullName 'Snappy Driver Installer Origin' } else { [IO.File]::WriteAllText((Join-Path $d 'Скачать SDIO (Драйверы).url'), '[InternetShortcut]'+[Environment]::NewLine+'URL=https://www.glenn.delahoy.com/snappy-driver-installer-origin/') }; " ^
   "$reit = Get-ChildItem '%STORE_DIR%\Apps' -Filter '*Reit*.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1; " ^
-  "if($reit){ MakeLnk 'Reit Launcher (Lite)' $reit.FullName 'Reit Launcher Lite' } else { [IO.File]::WriteAllText((Join-Path $d 'Reit Launcher (Reit Lite).url'), '[InternetShortcut]'+[Environment]::NewLine+'URL=https://reitbyree.pages.dev/uk') }"
+  "if($reit){ MakeLnk 'Reit Launcher (Lite)' $reit.FullName 'Reit Launcher Lite' } else { [IO.File]::WriteAllText((Join-Path $d 'Reit Launcher (Reit Lite).url'), '[InternetShortcut]'+[Environment]::NewLine+'URL=https://reitbyree.pages.dev/uk') }; " ^
+  "if(Test-Path '%STORE_DIR%\Apps\AntigravityWin7.exe'){ MakeLnk 'Antigravity Win7' '%STORE_DIR%\Apps\AntigravityWin7.exe' 'Antigravity ИИ-агент для Windows 7' }; " ^
+  "if(Test-Path '%STORE_DIR%\Apps\CodexWin7.exe'){ MakeLnk 'Codex Win7' '%STORE_DIR%\Apps\CodexWin7.exe' 'Codex терминальный агент для Windows 7' }"
 
 echo [Win7 Lite] Назначение запуска Win7LiteLauncher при первом входе...
 reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce" /v "Win7LiteLauncher" /t REG_SZ /d "\"%STORE_DIR%\Win7LiteLauncher.exe\"" /f >nul 2>&1
