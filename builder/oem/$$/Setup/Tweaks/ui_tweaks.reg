@@ -1,0 +1,15 @@
+Windows Registry Editor Version 5.00
+
+; Удобные настройки проводника и контекстного меню
+
+; Показывать скрытые файлы и расширения файлов
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced]
+"Hidden"=dword:00000001
+"HideFileExt"=dword:00000000
+
+; Пункт «Открыть командную строку здесь» в контекстном меню папок
+[HKEY_CLASSES_ROOT\Directory\Background\shell\cmd_lite]
+@="Открыть командную строку здесь"
+
+[HKEY_CLASSES_ROOT\Directory\Background\shell\cmd_lite\command]
+@="cmd.exe /s /k pushd \"%V\""
