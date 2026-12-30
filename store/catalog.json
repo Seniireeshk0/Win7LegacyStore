@@ -56,11 +56,11 @@
       "summary": "Лёгкий лаунчер для старых ПК (Reit Lite для Windows 7)",
       "description": "Облегчённая версия Reit Launcher (Reit Lite), специально адаптированная для слабых и старых компьютеров с устаревшими версиями Windows, такими как Windows 7 (ASUS Eee PC, X55A и аналоги).",
       "homepage": "https://reitbyree.pages.dev/uk",
-      "githubRepo": "",
-      "assetFilterX86": "",
-      "assetFilterX64": "",
-      "directUrl": "https://reitbyree.pages.dev/uk",
-      "notes": "Рекомендуется предустанавливать в сборку. Скачивается с официальной страницы проекта (выберите версию Reit Lite).",
+      "githubRepo": "Seniireeshk0/reit-launcher",
+      "assetFilterX86": "ReitLite.*\\.exe",
+      "assetFilterX64": "ReitLite.*\\.exe",
+      "directUrl": "https://github.com/Seniireeshk0/reit-launcher/releases/latest",
+      "notes": "Рекомендуется предустанавливать в сборку. Скачивает ReitLite-Setup.exe напрямую из релизов GitHub.",
       "preinstalled": true
     },
     {
