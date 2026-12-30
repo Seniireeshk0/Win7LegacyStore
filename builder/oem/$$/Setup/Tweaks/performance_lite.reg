@@ -1,0 +1,25 @@
+Windows Registry Editor Version 5.00
+
+; Оптимизация производительности для старых ПК (ASUS Eee PC, ASUS X55A и аналогов)
+
+; Отключение телеметрии и программы улучшения качества ПО (CEIP)
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\SQMClient\Windows]
+"CEIPEnable"=dword:00000000
+
+; Отключение ReadyBoot для снижения нагрузки на HDD
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\WMI\Autologger\ReadyBoot]
+"Start"=dword:00000000
+
+; Ускорение отклика меню и выключения зависших программ
+[HKEY_CURRENT_USER\Control Panel\Desktop]
+"MenuShowDelay"="20"
+"AutoEndTasks"="1"
+"HungAppTimeout"="2000"
+"WaitToKillAppTimeout"="3000"
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control]
+"WaitToKillServiceTimeout"="3000"
+
+; Отключение проверки последнего доступа NTFS
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem]
+"NtfsDisableLastAccessUpdate"=dword:00000001
