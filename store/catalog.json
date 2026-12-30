@@ -257,6 +257,36 @@
       "directUrl": "https://www.videolan.org/vlc/download-windows.html",
       "notes": "Встроенные кодеки, минимальная нагрузка на систему.",
       "preinstalled": false
+    },
+    {
+      "id": "antigravity-win7",
+      "name": "Antigravity для Windows 7",
+      "category": "Разработка",
+      "arch": "x86/x64",
+      "summary": "Сверхлёгкое ИИ-рабочее место на базе Gemini API для Windows 7",
+      "description": "Однофайловое приложение (40 КБ, .NET Framework 4.0 AnyCPU, TLS 1.2) со встроенным интерфейсом в светлом инженерном стиле: обозреватель проекта, редактор файлов, терминал cmd.exe и чат с Gemini (2.5 Flash / Pro / 2.0 Flash) с прикреплением открытого файла.",
+      "homepage": "https://github.com/Seniireeshk0/Win7LegacyStore",
+      "githubRepo": "Seniireeshk0/Win7LegacyStore",
+      "assetFilterX86": "AntigravityWin7\\.exe",
+      "assetFilterX64": "AntigravityWin7\\.exe",
+      "directUrl": "https://github.com/Seniireeshk0/Win7LegacyStore/releases/latest",
+      "notes": "Не требует Electron или Node.js. Работает локально без ключа; для ИИ-чата укажите ключ Gemini API.",
+      "preinstalled": true
+    },
+    {
+      "id": "codex-win7",
+      "name": "Codex для Windows 7",
+      "category": "Разработка",
+      "arch": "x86/x64",
+      "summary": "Компактный терминальный агент OpenAI/OpenRouter/Ollama для Windows 7",
+      "description": "Однофайловый верстак (37 КБ, .NET Framework 4.0 AnyCPU, TLS 1.2) в графитовом стиле с поддержкой OpenAI, OpenRouter, Ollama и любого совместимого /v1/chat/completions API. Ручной запуск команд, журнал задач, предпросмотр и редактирование файлов.",
+      "homepage": "https://github.com/Seniireeshk0/Win7LegacyStore",
+      "githubRepo": "Seniireeshk0/Win7LegacyStore",
+      "assetFilterX86": "CodexWin7\\.exe",
+      "assetFilterX64": "CodexWin7\\.exe",
+      "directUrl": "https://github.com/Seniireeshk0/Win7LegacyStore/releases/latest",
+      "notes": "Работает на старых ПК (Eee PC / X55A) даже с 1 ГБ ОЗУ. Совместим с OpenAI, OpenRouter и локальной Ollama.",
+      "preinstalled": true
     }
   ]
 }
