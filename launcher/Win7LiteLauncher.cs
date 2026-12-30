@@ -101,7 +101,7 @@ namespace Win7LiteLauncher
             _rightOptions.Add(new OptionItem { Id = "tweak_nodriverauto", Label = "Отключить автоустановку драйверов", DefaultChecked = false });
             _rightOptions.Add(new OptionItem { Id = "tweak_nofirewall", Label = "Отключить Брандмауэр Windows", DefaultChecked = false, IsSeparatorAfter = true });
 
-            _rightOptions.Add(new OptionItem { Id = "tweak_noaero", Label = "Отключить Aero / эффекты (для Eee PC)", DefaultChecked = false });
+            _rightOptions.Add(new OptionItem { Id = "tweak_noaero", Label = "Отключить Aero / эффекты (для слабых ПК)", DefaultChecked = false });
             _rightOptions.Add(new OptionItem { Id = "tweak_nopagefile", Label = "Отключить файл подкачки (ОЗУ >= 4 ГБ)", DefaultChecked = false });
             _rightOptions.Add(new OptionItem { Id = "tweak_ctrlshift", Label = "Переключение раскладки Ctrl+Shift", DefaultChecked = false });
             _rightOptions.Add(new OptionItem { Id = "tweak_highperf", Label = "Схема питания - высокая производительность", DefaultChecked = true, IsSeparatorAfter = true });
@@ -792,7 +792,7 @@ namespace Win7LiteLauncher
             MessageBox.Show(
                 "Win7LiteLauncher 1.0\n\n" +
                 "Лёгкий установщик и твикер Windows 7 SP1 (x86 / x64)\n" +
-                "для старых ПК (ASUS Eee PC, ASUS X55A и аналогов).\n\n" +
+                "для старых и слабых ПК.\n\n" +
                 "• Интерфейс вдохновлён flblauncher\n" +
                 "• Поддержка режима WinPE (DISM + bcdboot) и живой ОС\n" +
                 "• Интеграция Win7 Legacy Store, Supermium, Reit Lite, SDIO и VxKex-NEXT\n\n" +
