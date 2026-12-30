@@ -1,10 +1,10 @@
 ﻿<#
 .SYNOPSIS
     Сборщик единого загрузочного образа Windows 7 SP1 Legacy Lite AIO (x86 + x64)
-    в одном ISO и одном install.wim (Index 1 = x86 Eee PC, Index 2 = x64 X55A).
+    в одном ISO и одном install.wim (Index 1 = x86, Index 2 = x64).
 
 .DESCRIPTION
-    1. Берёт x86 ISO как загрузочную базу (32-битный WinPE грузится и на Eee PC, и на X55A,
+    1. Берёт x86 ISO как загрузочную базу (32-битный WinPE грузится на старых 32-битных и 64-битных ПК,
        а Win7LiteLauncher.exe AnyCPU + DISM могут разворачивать и x86, и x64 образы).
     2. Извлекает install.wim из x86 ISO и x64 ISO.
     3. Отдельно обрабатывает оба образа: обновления (updates\), драйверы (drivers\x86 и drivers\x64),
@@ -146,7 +146,7 @@ Write-Step "1. Подготовка рабочих папок AIO"
 if (Test-Path $workDir) { Remove-Item -Path $workDir -Recurse -Force }
 New-Item -ItemType Directory -Path $isoExtract, $mountDir, $mountBoot -Force | Out-Null
 
-Write-Step "2. Распаковка базового x86 ISO (совместим с Eee PC и X55A)"
+Write-Step "2. Распаковка базового x86 ISO (совместим с x86 и x64 ПК)"
 $m86 = Mount-DiskImage -ImagePath (Resolve-Path $IsoX86).Path -PassThru
 try {
     $d86 = "$((($m86 | Get-Volume).DriveLetter)):\"
@@ -181,10 +181,10 @@ Process-WimImage -WimPath $wimX86Work -Index $IndexX86 -ArchLabel "x86" -MountDi
 Process-WimImage -WimPath $wimX64Work -Index $IndexX64 -ArchLabel "x64" -MountDir $mountDir -ScriptDir $scriptDir -RootDir $rootDir -DoRemoveBloat ([bool]$RemoveBloat)
 
 Write-Step "4. Объединение в единый sources\install.wim (Index 1 = x86, Index 2 = x64)"
-dism.exe /Export-Image /SourceImageFile:"$wimX86Work" /SourceIndex:$IndexX86 /DestinationImageFile:"$baseInstallWim" /DestinationName:"Windows 7 Legacy Lite x86 (Eee PC)" /Compress:max /CheckIntegrity
+dism.exe /Export-Image /SourceImageFile:"$wimX86Work" /SourceIndex:$IndexX86 /DestinationImageFile:"$baseInstallWim" /DestinationName:"Windows 7 Legacy Lite x86" /Compress:max /CheckIntegrity
 if ($LASTEXITCODE -ne 0) { throw "Ошибка экспорта x86 в AIO WIM" }
 
-dism.exe /Export-Image /SourceImageFile:"$wimX64Work" /SourceIndex:$IndexX64 /DestinationImageFile:"$baseInstallWim" /DestinationName:"Windows 7 Legacy Lite x64 (X55A)" /Compress:max /CheckIntegrity
+dism.exe /Export-Image /SourceImageFile:"$wimX64Work" /SourceIndex:$IndexX64 /DestinationImageFile:"$baseInstallWim" /DestinationName:"Windows 7 Legacy Lite x64" /Compress:max /CheckIntegrity
 if ($LASTEXITCODE -ne 0) { throw "Ошибка экспорта x64 в AIO WIM" }
 
 # Удаляем ei.cfg чтобы всегда показывать выбор редакций
@@ -253,8 +253,8 @@ if ($oscdimg) {
     if ($LASTEXITCODE -ne 0) { throw "Ошибка oscdimg.exe" }
     Write-Host ""
     Write-Host "ГОТОВО! Единый образ x86 + x64 собран: $outFull" -ForegroundColor Green
-    Write-Host "  Index 1: Windows 7 Legacy Lite x86 (Eee PC)" -ForegroundColor Green
-    Write-Host "  Index 2: Windows 7 Legacy Lite x64 (X55A)" -ForegroundColor Green
+    Write-Host "  Index 1: Windows 7 Legacy Lite x86" -ForegroundColor Green
+    Write-Host "  Index 2: Windows 7 Legacy Lite x64" -ForegroundColor Green
 } else {
     Write-Host ""
     Write-Host "Папка AIO готова: $isoExtract (осталось установить Windows ADK и запустить oscdimg)." -ForegroundColor Yellow
