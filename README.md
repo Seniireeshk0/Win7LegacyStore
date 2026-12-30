@@ -20,8 +20,14 @@
      - **Spotify Rollback (Win7)** (`amd64fox/Rollback-Spotify`)
      - **Snappy Driver Installer Origin (SDIO)** — установщик драйверов из коробки
      - **7-Zip**, **Notepad++**, **Everything Search**, **SumatraPDF**, **VLC**
+     - **Antigravity для Windows 7** (`AntigravityWin7.exe`, 40 КБ) — лёгкое ИИ-рабочее место на базе Gemini API
+     - **Codex для Windows 7** (`CodexWin7.exe`, 37 КБ) — компактный терминальный агент OpenAI / OpenRouter / Ollama
 
-2. **`Win7LiteLauncher.exe`** — графический установщик и твикер в стиле **flblauncher**:
+2. **`AntigravityWin7.exe` и `CodexWin7.exe`** — однофайловые нативные `.NET 4.0 AnyCPU` приложения со встроенным веб-интерфейсом (без Electron/Node.js, работают на x86 и x64 Windows 7 SP1 с TLS 1.2).
+   - `AntigravityWin7.exe`: светлая инженерная тема, дерево файлов, редактор, `cmd.exe` раннер и чат Gemini (`gemini-2.5-flash` / `pro` / `2.0-flash`).
+   - `CodexWin7.exe`: графитовая терминальная тема, пресеты `OpenAI` / `OpenRouter` / `Ollama` / свой URL, журнал задач, ручной запуск команд и редактор файлов.
+
+3. **`Win7LiteLauncher.exe`** — графический установщик и твикер в стиле **flblauncher**:
    - Два режима: **Живая система (Твикер + Софт)** и **WinPE Установка** (`install.wim` / `install.esd` + DISM + `bcdboot`).
    - Включает твики TLS 1.2, отключение WSearch / Superfetch / ReadyBoot / гибернации / телеметрии / Aero / фиксов Meltdown & Spectre (опционально для Atom/Celeron), перенос `Temp` в корень диска, быструю установку/запуск **Supermium**, **Win7 Legacy Store**, **Reit Lite**, **SDIO** и **VxKex-NEXT**.
 
