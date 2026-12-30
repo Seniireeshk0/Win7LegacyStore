@@ -66,6 +66,9 @@ if ($Arch -eq "x64" -or $Arch -eq "both") {
 # VxKex-NEXT
 Get-GitHubLatestAsset -Repo "YuZhouRen86/VxKex-NEXT" -RegexPattern "\.(exe|msi|zip)$" -OutDir $appsDir -Label "VxKex-NEXT"
 
+# Reit Launcher (Reit Lite)
+Get-GitHubLatestAsset -Repo "Seniireeshk0/reit-launcher" -RegexPattern "ReitLite.*\.exe$" -OutDir $appsDir -Label "Reit Lite Launcher"
+
 # 7-Zip
 if ($Arch -eq "x86" -or $Arch -eq "both") {
     Get-GitHubLatestAsset -Repo "ip7z/7zip" -RegexPattern "^7z\d+\.exe$" -OutDir $appsDir -Label "7-Zip x86"
