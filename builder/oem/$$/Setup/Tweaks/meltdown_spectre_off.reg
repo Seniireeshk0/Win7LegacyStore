@@ -1,0 +1,9 @@
+Windows Registry Editor Version 5.00
+
+; ОПЦИОНАЛЬНО: Отключение патчей Meltdown и Spectre.
+; Даёт ощутимый прирост скорости на старых Intel Atom (Eee PC) и Celeron (X55A).
+; Используйте на свой страх и риск на машинах, где критична производительность.
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management]
+"FeatureSettingsOverride"=dword:00000003
+"FeatureSettingsOverrideMask"=dword:00000003
