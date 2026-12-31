@@ -134,9 +134,14 @@ if ($LASTEXITCODE -ne 0) { throw "Ошибка монтирования install.
 
 try {
     if (Test-Path $updatesDir) {
-        $msuFiles = Get-ChildItem -Path $updatesDir -Include "*.msu", "*.cab" -File -Recurse -ErrorAction SilentlyContinue
+        $archUpdatesDir = Join-Path $updatesDir $Arch
+        $msuFiles = @()
+        if (Test-Path $archUpdatesDir) {
+            $msuFiles += Get-ChildItem -Path $archUpdatesDir -Include "*.msu", "*.cab" -File -Recurse -ErrorAction SilentlyContinue
+        }
+        $msuFiles += Get-ChildItem -Path $updatesDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in ".msu", ".cab" }
         foreach ($pkg in $msuFiles) {
-            Write-Host "Интеграция пакета: $($pkg.Name)"
+            Write-Host "Интеграция пакета [$Arch]: $($pkg.Name)"
             dism.exe /Image:"$mountInstall" /Add-Package /PackagePath:"$($pkg.FullName)"
         }
     }
