@@ -117,6 +117,29 @@ function Process-WimImage {
             }
         }
 
+        Write-Host "[$ArchLabel] Проверка и удаление остатков Yandex и сторонних SetupComplete..."
+        $yandexDirs = @(
+            "Program Files",
+            "Program Files (x86)",
+            "ProgramData",
+            "Users\Default\AppData",
+            "Windows\Setup\Scripts"
+        )
+        foreach ($rel in $yandexDirs) {
+            $full = Join-Path $MountDir $rel
+            if (Test-Path $full) {
+                Get-ChildItem -Path $full -Filter "*Yandex*" -Force -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
+                    Write-Host "  Удалено: $($_.FullName)" -ForegroundColor Yellow
+                    Remove-Item -Path $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+        $oldSetupComplete = Join-Path $MountDir "Windows\Setup\Scripts\SetupComplete.cmd"
+        if (Test-Path $oldSetupComplete) {
+            Write-Host "  Удалён сторонний SetupComplete.cmd из образа" -ForegroundColor Yellow
+            Remove-Item -Path $oldSetupComplete -Force -ErrorAction SilentlyContinue
+        }
+
         dism.exe /Unmount-Wim /MountDir:"$MountDir" /Commit
         if ($LASTEXITCODE -ne 0) { throw "Ошибка сохранения $ArchLabel WIM" }
     }
@@ -140,6 +163,10 @@ if (-not $oscdimg) {
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $rootDir = Split-Path -Parent $scriptDir
+$logPath = Join-Path $scriptDir "build_aio.log"
+try { Start-Transcript -Path $logPath -Force | Out-Null } catch {}
+
+try {
 $workDir = Join-Path $scriptDir "_work_aio"
 $isoExtract = Join-Path $workDir "iso"
 $wimX86Work = Join-Path $workDir "install_x86.wim"
@@ -165,17 +192,40 @@ Get-ChildItem -Path $isoExtract -Recurse -Force | ForEach-Object {
 }
 
 $baseInstallWim = Join-Path $isoExtract "sources\install.wim"
-if (-not (Test-Path $baseInstallWim)) { throw "В x86 ISO отсутствует sources\install.wim" }
-Move-Item -Path $baseInstallWim -Destination $wimX86Work -Force
+$baseInstallEsd = Join-Path $isoExtract "sources\install.esd"
+if (Test-Path $baseInstallWim) {
+    Move-Item -Path $baseInstallWim -Destination $wimX86Work -Force
+} elseif (Test-Path $baseInstallEsd) {
+    Write-Host "В x86 ISO найден install.esd — конвертация в install.wim..."
+    dism.exe /Export-Image /SourceImageFile:"$baseInstallEsd" /SourceIndex:$IndexX86 /DestinationImageFile:"$wimX86Work" /Compress:max /CheckIntegrity
+    if ($LASTEXITCODE -ne 0) { throw "Ошибка конвертации x86 install.esd -> install.wim" }
+    Remove-Item -Path $baseInstallEsd -Force
+    $IndexX86 = 1
+} else {
+    throw "В x86 ISO отсутствует sources\install.wim или install.esd"
+}
 
-Write-Step "3. Извлечение install.wim из x64 ISO"
+Write-Step "3. Извлечение образа из x64 ISO"
 $m64 = Mount-DiskImage -ImagePath (Resolve-Path $IsoX64).Path -PassThru
 try {
     $d64 = "$((($m64 | Get-Volume).DriveLetter)):\"
     $src64Wim = Join-Path $d64 "sources\install.wim"
-    if (-not (Test-Path $src64Wim)) { throw "В x64 ISO отсутствует sources\install.wim" }
-    Copy-Item -Path $src64Wim -Destination $wimX64Work -Force
-    try { (Get-Item $wimX64Work).Attributes = (Get-Item $wimX64Work).Attributes -band (-bnot [IO.FileAttributes]::ReadOnly) } catch {}
+    $src64Esd = Join-Path $d64 "sources\install.esd"
+    if (Test-Path $src64Wim) {
+        Copy-Item -Path $src64Wim -Destination $wimX64Work -Force
+        try { (Get-Item $wimX64Work).Attributes = (Get-Item $wimX64Work).Attributes -band (-bnot [IO.FileAttributes]::ReadOnly) } catch {}
+    } elseif (Test-Path $src64Esd) {
+        Write-Host "В x64 ISO найден install.esd — конвертация в install.wim..."
+        $tmpEsd64 = Join-Path $workDir "install_x64.esd"
+        Copy-Item -Path $src64Esd -Destination $tmpEsd64 -Force
+        try { (Get-Item $tmpEsd64).Attributes = (Get-Item $tmpEsd64).Attributes -band (-bnot [IO.FileAttributes]::ReadOnly) } catch {}
+        dism.exe /Export-Image /SourceImageFile:"$tmpEsd64" /SourceIndex:$IndexX64 /DestinationImageFile:"$wimX64Work" /Compress:max /CheckIntegrity
+        if ($LASTEXITCODE -ne 0) { throw "Ошибка конвертации x64 install.esd -> install.wim" }
+        Remove-Item -Path $tmpEsd64 -Force
+        $IndexX64 = 1
+    } else {
+        throw "В x64 ISO отсутствует sources\install.wim или install.esd"
+    }
 }
 finally {
     Dismount-DiskImage -ImagePath (Resolve-Path $IsoX64).Path | Out-Null
@@ -199,6 +249,10 @@ if (Test-Path $eiCfg) { Remove-Item $eiCfg -Force }
 Write-Step "5. Встраивание OEM-пакета, твиков, Win7 Legacy Store и приложений"
 $oemSrc = Join-Path $scriptDir "oem"
 $oemDst = Join-Path $isoExtract "sources\`$OEM`$"
+if (Test-Path $oemDst) {
+    Write-Host "Удаление старой папки sources\`$OEM`$ из исходного ISO..." -ForegroundColor Yellow
+    Remove-Item -Path $oemDst -Recurse -Force
+}
 New-Item -ItemType Directory -Path $oemDst -Force | Out-Null
 if (Test-Path $oemSrc) {
     robocopy $oemSrc $oemDst /E /NFL /NDL /NJH /NJS /NC /NS | Out-Null
@@ -263,4 +317,8 @@ if ($oscdimg) {
 } else {
     Write-Host ""
     Write-Host "Папка AIO готова: $isoExtract (осталось установить Windows ADK и запустить oscdimg)." -ForegroundColor Yellow
+}
+}
+finally {
+    try { Stop-Transcript | Out-Null } catch {}
 }
