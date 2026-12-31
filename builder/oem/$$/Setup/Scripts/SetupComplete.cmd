@@ -26,6 +26,7 @@ if exist "%SCRIPTS%\catalog.json" copy /y "%SCRIPTS%\catalog.json" "%STORE_DIR%\
 if exist "%APPS%" xcopy /e /i /y "%APPS%" "%STORE_DIR%\Apps" >nul
 
 echo [Win7 Lite] Тихая установка предустановленных приложений (если добавлены в Apps)...
+if exist "%STORE_DIR%\Apps\ndp48-x86-x64-allos-enu.exe" start /wait "" "%STORE_DIR%\Apps\ndp48-x86-x64-allos-enu.exe" /q /norestart
 for %%F in ("%STORE_DIR%\Apps\*supermium*setup*.exe") do start /wait "" "%%~fF" /S
 for %%F in ("%STORE_DIR%\Apps\*7z*.exe") do start /wait "" "%%~fF" /S
 for %%F in ("%STORE_DIR%\Apps\*ReitLite*.exe") do start /wait "" "%%~fF" /S
