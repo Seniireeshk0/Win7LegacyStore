@@ -25,11 +25,32 @@ if exist "%SCRIPTS%\Win7LiteLauncher.exe" copy /y "%SCRIPTS%\Win7LiteLauncher.ex
 if exist "%SCRIPTS%\catalog.json" copy /y "%SCRIPTS%\catalog.json" "%STORE_DIR%\catalog.json" >nul
 if exist "%APPS%" xcopy /e /i /y "%APPS%" "%STORE_DIR%\Apps" >nul
 
-echo [Win7 Lite] Тихая установка предустановленных приложений (если добавлены в Apps)...
-if exist "%STORE_DIR%\Apps\ndp48-x86-x64-allos-enu.exe" start /wait "" "%STORE_DIR%\Apps\ndp48-x86-x64-allos-enu.exe" /q /norestart
-for %%F in ("%STORE_DIR%\Apps\*supermium*setup*.exe") do start /wait "" "%%~fF" /S
-for %%F in ("%STORE_DIR%\Apps\*7z*.exe") do start /wait "" "%%~fF" /S
-for %%F in ("%STORE_DIR%\Apps\*ReitLite*.exe") do start /wait "" "%%~fF" /S
+echo [Win7 Lite] Тихая установка предустановленных приложений (по разрядности ОС)...
+set "IS_X64=0"
+if defined ProgramFiles(x86) set "IS_X64=1"
+
+if exist "%STORE_DIR%\Apps\ndp48-x86-x64-allos-enu.exe" (
+    echo [Win7 Lite] Установка .NET Framework 4.8...
+    start /wait "" "%STORE_DIR%\Apps\ndp48-x86-x64-allos-enu.exe" /q /norestart
+)
+
+if "%IS_X64%"=="1" (
+    echo [Win7 Lite] Установка Supermium x64 и 7-Zip x64...
+    for %%F in ("%STORE_DIR%\Apps\*supermium*64*setup*.exe") do start /wait "" "%%~fF" /S
+    for %%F in ("%STORE_DIR%\Apps\*7z*x64*.exe") do start /wait "" "%%~fF" /S
+) else (
+    echo [Win7 Lite] Установка Supermium x86 и 7-Zip x86...
+    for %%F in ("%STORE_DIR%\Apps\*supermium*32*setup*.exe") do start /wait "" "%%~fF" /S
+    for %%F in ("%STORE_DIR%\Apps\*7z*.exe") do (
+        echo "%%~nxF" | findstr /i "x64" >nul
+        if errorlevel 1 start /wait "" "%%~fF" /S
+    )
+)
+
+for %%F in ("%STORE_DIR%\Apps\*ReitLite*.exe") do (
+    echo [Win7 Lite] Установка Reit Launcher Lite...
+    start /wait "" "%%~fF" /S
+)
 
 echo [Win7 Lite] Создание ярлыков на рабочем столе (Public Desktop)...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
