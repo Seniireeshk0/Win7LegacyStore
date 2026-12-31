@@ -82,7 +82,12 @@ function Process-WimImage {
 
     try {
         if (Test-Path $updatesDir) {
-            $pkgs = Get-ChildItem -Path $updatesDir -Include "*.msu", "*.cab" -File -Recurse -ErrorAction SilentlyContinue
+            $archUpdatesDir = Join-Path $updatesDir $ArchLabel
+            $pkgs = @()
+            if (Test-Path $archUpdatesDir) {
+                $pkgs += Get-ChildItem -Path $archUpdatesDir -Include "*.msu", "*.cab" -File -Recurse -ErrorAction SilentlyContinue
+            }
+            $pkgs += Get-ChildItem -Path $updatesDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in ".msu", ".cab" }
             foreach ($pkg in $pkgs) {
                 Write-Host "[$ArchLabel] Пакет: $($pkg.Name)"
                 dism.exe /Image:"$MountDir" /Add-Package /PackagePath:"$($pkg.FullName)"
