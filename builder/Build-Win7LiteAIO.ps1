@@ -140,6 +140,17 @@ function Process-WimImage {
             Remove-Item -Path $oldSetupComplete -Force -ErrorAction SilentlyContinue
         }
 
+        if ($ArchLabel -eq "x64") {
+            # Extract bootmgfw.efi from x64 image so UEFI & Ventoy UEFI can boot properly
+            $bootmgfw = Join-Path $MountDir "Windows\Boot\EFI\bootmgfw.efi"
+            if (Test-Path $bootmgfw) {
+                $efiBootDir = Join-Path (Split-Path -Parent $MountDir) "iso\efi\boot"
+                New-Item -ItemType Directory -Path $efiBootDir -Force | Out-Null
+                Copy-Item -Path $bootmgfw -Destination (Join-Path $efiBootDir "bootx64.efi") -Force
+                Write-Host "  [x64] Извлечён efi\boot\bootx64.efi из install_x64.wim" -ForegroundColor Green
+            }
+        }
+
         dism.exe /Unmount-Wim /MountDir:"$MountDir" /Commit
         if ($LASTEXITCODE -ne 0) { throw "Ошибка сохранения $ArchLabel WIM" }
     }
@@ -205,7 +216,7 @@ if (Test-Path $baseInstallWim) {
     throw "В x86 ISO отсутствует sources\install.wim или install.esd"
 }
 
-Write-Step "3. Извлечение образа из x64 ISO"
+Write-Step "3. Извлечение образа и UEFI-загрузчика из x64 ISO"
 $m64 = Mount-DiskImage -ImagePath (Resolve-Path $IsoX64).Path -PassThru
 try {
     $d64 = "$((($m64 | Get-Volume).DriveLetter)):\"
@@ -226,9 +237,40 @@ try {
     } else {
         throw "В x64 ISO отсутствует sources\install.wim или install.esd"
     }
+
+    # Copy UEFI x64 boot files & 64-bit boot.wim as boot64.wim for dual-boot BIOS + UEFI ISO
+    $src64BootWim = Join-Path $d64 "sources\boot.wim"
+    if (Test-Path $src64BootWim) {
+        $dstBoot64 = Join-Path $isoExtract "sources\boot64.wim"
+        Copy-Item -Path $src64BootWim -Destination $dstBoot64 -Force
+        try { (Get-Item $dstBoot64).Attributes = (Get-Item $dstBoot64).Attributes -band (-bnot [IO.FileAttributes]::ReadOnly) } catch {}
+        Write-Host "Скопирован 64-битный WinPE: sources\boot64.wim" -ForegroundColor Green
+    }
+    $src64BootmgrEfi = Join-Path $d64 "bootmgr.efi"
+    if (Test-Path $src64BootmgrEfi) {
+        Copy-Item -Path $src64BootmgrEfi -Destination (Join-Path $isoExtract "bootmgr.efi") -Force
+        try { (Get-Item (Join-Path $isoExtract "bootmgr.efi")).Attributes = (Get-Item (Join-Path $isoExtract "bootmgr.efi")).Attributes -band (-bnot [IO.FileAttributes]::ReadOnly) } catch {}
+    }
+    $src64EfiDir = Join-Path $d64 "efi"
+    if (Test-Path $src64EfiDir) {
+        $dstEfiDir = Join-Path $isoExtract "efi"
+        robocopy $src64EfiDir $dstEfiDir /E /NFL /NDL /NJH /NJS /NC /NS | Out-Null
+        Get-ChildItem -Path $dstEfiDir -Recurse -Force | ForEach-Object {
+            try { $_.Attributes = $_.Attributes -band (-bnot [IO.FileAttributes]::ReadOnly) } catch {}
+        }
+        Write-Host "Скопирована папка efi\ из x64 ISO" -ForegroundColor Green
+    }
 }
 finally {
     Dismount-DiskImage -ImagePath (Resolve-Path $IsoX64).Path | Out-Null
+}
+
+# Point UEFI BCD store to sources\boot64.wim so UEFI x64 boots cleanly
+$efiBcd = Join-Path $isoExtract "efi\microsoft\boot\bcd"
+if ((Test-Path $efiBcd) -and (Test-Path (Join-Path $isoExtract "sources\boot64.wim"))) {
+    bcdedit.exe /store "$efiBcd" /set '{default}' device 'ramdisk=[boot]\sources\boot64.wim,{7619dcc8-fafe-11d9-b411-000476eba25f}' | Out-Null
+    bcdedit.exe /store "$efiBcd" /set '{default}' osdevice 'ramdisk=[boot]\sources\boot64.wim,{7619dcc8-fafe-11d9-b411-000476eba25f}' | Out-Null
+    Write-Host "Обновлён efi\microsoft\boot\bcd -> sources\boot64.wim" -ForegroundColor Green
 }
 
 # Обработка x86 и x64 отдельно
@@ -275,27 +317,13 @@ if (Test-Path $appsSrc) {
 }
 
 $bootWim = Join-Path $isoExtract "sources\boot.wim"
-if ($IntegrateWinPELauncher -and (Test-Path $bootWim)) {
-    Write-Step "6. Встраивание Win7LiteLauncher.exe в WinPE (boot.wim Index 2)"
+$drv86 = Join-Path $scriptDir "drivers\x86"
+$hasDrv86 = (Test-Path $drv86) -and ((Get-ChildItem $drv86 -Filter "*.inf" -Recurse -ErrorAction SilentlyContinue).Count -gt 0)
+if ($hasDrv86 -and (Test-Path $bootWim)) {
+    Write-Step "6. Интеграция драйверов x86 в boot.wim (Index 2)"
     dism.exe /Mount-Wim /WimFile:"$bootWim" /Index:2 /MountDir:"$mountBoot"
     try {
-        $drv86 = Join-Path $scriptDir "drivers\x86"
-        if ((Test-Path $drv86) -and ((Get-ChildItem $drv86 -Filter "*.inf" -Recurse -ErrorAction SilentlyContinue).Count -gt 0)) {
-            dism.exe /Image:"$mountBoot" /Add-Driver /Driver:"$drv86" /Recurse /ForceUnsigned
-        }
-        $peTools = Join-Path $mountBoot "Windows\System32\Win7Lite"
-        New-Item -ItemType Directory -Path $peTools -Force | Out-Null
-        foreach ($f in @("Win7LiteLauncher.exe", "Win7LegacyStore.exe")) {
-            $src = Join-Path $distDir $f
-            if (Test-Path $src) { Copy-Item $src $peTools -Force }
-        }
-        if (Test-Path $catSrc) { Copy-Item $catSrc $peTools -Force }
-
-        $winpeshl = @"
-[LaunchApps]
-%SYSTEMROOT%\System32\Win7Lite\Win7LiteLauncher.exe
-"@
-        Set-Content -Path (Join-Path $mountBoot "Windows\System32\winpeshl.ini") -Value $winpeshl -Encoding Ascii
+        dism.exe /Image:"$mountBoot" /Add-Driver /Driver:"$drv86" /Recurse /ForceUnsigned
         dism.exe /Unmount-Wim /MountDir:"$mountBoot" /Commit
     }
     catch {
@@ -304,11 +332,38 @@ if ($IntegrateWinPELauncher -and (Test-Path $bootWim)) {
     }
 }
 
+$boot64Wim = Join-Path $isoExtract "sources\boot64.wim"
+$drv64 = Join-Path $scriptDir "drivers\x64"
+$hasDrv64 = (Test-Path $drv64) -and ((Get-ChildItem $drv64 -Filter "*.inf" -Recurse -ErrorAction SilentlyContinue).Count -gt 0)
+if ($hasDrv64 -and (Test-Path $boot64Wim)) {
+    Write-Step "6b. Интеграция драйверов x64 в boot64.wim (Index 2)"
+    dism.exe /Mount-Wim /WimFile:"$boot64Wim" /Index:2 /MountDir:"$mountBoot"
+    try {
+        dism.exe /Image:"$mountBoot" /Add-Driver /Driver:"$drv64" /Recurse /ForceUnsigned
+        dism.exe /Unmount-Wim /MountDir:"$mountBoot" /Commit
+    }
+    catch {
+        dism.exe /Unmount-Wim /MountDir:"$mountBoot" /Discard | Out-Null
+        throw
+    }
+}
+
+if ($IntegrateWinPELauncher) {
+    Write-Warning "Замена winpeshl.ini на Win7LiteLauncher.exe отключена: WinPE 3.1 (Windows 7) не содержит .NET Framework, поэтому запускать .NET-лаунчер в WinPE нельзя (вызывает падение и перезагрузку). Используется штатный setup.exe; Win7LiteLauncher.exe запустится автоматически после установки .NET 4.8."
+}
+
 if ($oscdimg) {
-    Write-Step "7. Сборка финального загрузочного AIO ISO"
+    Write-Step "7. Сборка финального загрузочного AIO ISO (BIOS + UEFI)"
     $etfsboot = Join-Path $isoExtract "boot\etfsboot.com"
+    $efisys = Join-Path $isoExtract "efi\microsoft\boot\efisys.bin"
     $outFull = [System.IO.Path]::GetFullPath($OutputIso)
-    & $oscdimg -m -o -u2 -udfver102 -b"$etfsboot" "$isoExtract" "$outFull"
+    if ((Test-Path $etfsboot) -and (Test-Path $efisys)) {
+        Write-Host "Режим загрузки: Dual-Boot BIOS + UEFI x64" -ForegroundColor Green
+        & $oscdimg -m -o -u2 -udfver102 -bootdata:"2#p0,e,b$etfsboot#pEF,e,b$efisys" "$isoExtract" "$outFull"
+    } else {
+        Write-Warning "efisys.bin не найден — сборка только в режиме BIOS."
+        & $oscdimg -m -o -u2 -udfver102 -b"$etfsboot" "$isoExtract" "$outFull"
+    }
     if ($LASTEXITCODE -ne 0) { throw "Ошибка oscdimg.exe" }
     Write-Host ""
     Write-Host "ГОТОВО! Единый образ x86 + x64 собран: $outFull" -ForegroundColor Green
